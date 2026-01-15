@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Milo y Chocolates</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    margin: 0;
+    padding: 0;
+    background: #f0f0f0;
+    user-select: none;
+  }
+
+  #juego {
+    position: relative;
+    width: 90vw;
+    max-width: 800px;
+    aspect-ratio: 4/3;
+    margin: 50px auto;
+    border: 2px solid #333;
+    background: #fff;
+    overflow: hidden;
+  }
+
+  #milo {
+    position: absolute;
+    width: 80px;
+    bottom: 5%;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .chocolate {
+    position: absolute;
+    font-size: 2em;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  #contador {
+    font-size: 2em;
+    color: #333;
+    margin-top: 20px;
+  }
+
+  #mensaje {
+    font-size: 2em;
+    color: green;
+    margin-top: 20px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="juego">
+  <img id="milo" src="milo.jpg" alt="Milo">
+</div>
+<div id="contador">0/30 chocolates comidos</div>
+<div id="mensaje">¡Ganaste! 🎉</div>
+
+<script>
+const juego = document.getElementById('juego');
+const milo = document.getElementById('milo');
+const contador = document.getElementById('contador');
+const mensaje = document.getElementById('mensaje');
+
+let chocolatesComidos = 0;
+const totalChocolates = 30;
+
+// Función para generar posición aleatoria fuera de Milo
+function posicionAleatoriaFueraDeMilo(chocWidth, chocHeight) {
+  let x, y;
+  let seguro = false;
+
+  while (!seguro) {
+    x = Math.random() * (juego.clientWidth - chocWidth);
+    y = Math.random() * (juego.clientHeight - chocHeight);
+
+    const chocRect = {left: x, right: x + chocWidth, top: y, bottom: y + chocHeight};
+    const miloRect = {
+      left: milo.offsetLeft,
+      right: milo.offsetLeft + milo.offsetWidth,
+      top: milo.offsetTop,
+      bottom: milo.offsetTop + milo.offsetHeight
+    };
+
+    if (
+      chocRect.right < miloRect.left || 
+      chocRect.left > miloRect.right ||
+      chocRect.bottom < miloRect.top ||
+      chocRect.top > miloRect.bottom
+    ) {
+      seguro = true;
+    }
+  }
+  return {x, y};
+}
+
+// Función para detectar colisión con Milo
+function colision(choc) {
+  const chocRect = choc.getBoundingClientRect();
+  const miloRect = milo.getBoundingClientRect();
+  return (
+    chocRect.left < miloRect.right &&
+    chocRect.right > miloRect.left &&
+    chocRect.top < miloRect.bottom &&
+    chocRect.bottom > miloRect.top
+  );
+}
+
+// Crear 30 chocolates
+for (let i = 0; i < totalChocolates; i++) {
+  const choc = document.createElement('div');
+  choc.className = 'chocolate';
+  choc.textContent = '🍫';
+  juego.appendChild(choc);
+
+  const pos = posicionAleatoriaFueraDeMilo(30, 30);
+  choc.style.left = pos.x + 'px';
+  choc.style.top = pos.y + 'px';
+
+  // Variables de arrastre por chocolate
+  let offsetX = 0, offsetY = 0;
+  let dragging = false;
+
+  // --- Desktop ---
+  choc.addEventListener('mousedown', e => {
+    dragging = true;
+    offsetX = e.clientX - choc.offsetLeft;
+    offsetY = e.clientY - choc.offsetTop;
+    choc.style.cursor = 'grabbing';
+  });
+
+  document.addEventListener('mousemove', e => {
+    if (dragging) {
+      moverChocolate(choc, e.clientX, e.clientY, offsetX, offsetY);
+    }
+  });
+
+  document.addEventListener('mouseup', () => {
+    dragging = false;
+    choc.style.cursor = 'grab';
+  });
+
+  // --- Mobile ---
+  choc.addEventListener('touchstart', e => {
+    e.preventDefault();
+    dragging = true;
+    const touch = e.touches[0];
+    offsetX = touch.clientX - choc.offsetLeft;
+    offsetY = touch.clientY - choc.offsetTop;
+  });
+
+  choc.addEventListener('touchmove', e => {
+    if (dragging) {
+      const touch = e.touches[0];
+      moverChocolate(choc, touch.clientX, touch.clientY, offsetX, offsetY);
+    }
+  });
+
+  choc.addEventListener('touchend', () => {
+    dragging = false;
+  });
+}
+
+// Función moverChocolate
+function moverChocolate(choc, clientX, clientY, offsetX, offsetY) {
+  let x = clientX - offsetX;
+  let y = clientY - offsetY;
+
+  x = Math.max(0, Math.min(x, juego.clientWidth - choc.offsetWidth));
+  y = Math.max(0, Math.min(y, juego.clientHeight - choc.offsetHeight));
+
+  choc.style.left = x + 'px';
+  choc.style.top = y + 'px';
+
+  if (colision(choc)) {
+    choc.remove();
+    chocolatesComidos++;
+    contador.textContent = `${chocolatesComidos}/${totalChocolates} chocolates comidos`;
+    if (chocolatesComidos === totalChocolates) {
+      mensaje.style.display = 'block';
+    }
+  }
+}
+</script>
+
+</body>
+</html>
